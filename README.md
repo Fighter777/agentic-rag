@@ -4,7 +4,7 @@
 
 RAG hybride · mémoire persistante · contexte dynamique · agents configurables · infrastructure d'inférence multi-modèles et multi-GPU.
 
-> **État du développement — 7 décembre 2026 : J0 à J6 recettés, J7 à venir.**
+> **État du développement — 7 décembre 2026 : J0 à J7 recettés, J8 à venir.**
 > Cette publication présente les développements et les résultats des recettes internes. Le code source et les journaux bruts ne sont pas inclus à ce stade. Les jalons futurs sont des objectifs, non des fonctionnalités déjà livrées.
 
 [Benchmarks Qwen4-35B-A3B : cognition, MTP, vision et contexte long](https://github.com/Fighter777/bench_qwen4-35b-a3b)
@@ -17,6 +17,7 @@ RAG hybride · mémoire persistante · contexte dynamique · agents configurable
 - [Indexation et RAG hybride](#indexation-et-rag-hybride)
 - [Gestion du contexte et mémoire persistante](#gestion-du-contexte-et-mémoire-persistante)
 - [Agent Manager et Tool Manager](#agent-manager-et-tool-manager)
+- [Orchestrator et Worker Manager](#orchestrator-et-worker-manager)
 - [Feuille de route](#feuille-de-route)
 - [Limites et méthodologie](#limites-et-méthodologie)
 
@@ -26,7 +27,7 @@ Agentic RAG est conçu pour travailler sur des dépôts logiciels dont le volume
 
 Le projet privilégie les traitements déterministes pour l'indexation, la recherche et la validation. Le LLM intervient pour le raisonnement, l'analyse et la synthèse, sans devenir une dépendance obligatoire pour les opérations qui n'en ont pas besoin.
 
-L'architecture cible sépare les agents, les services mutualisés, les fournisseurs d'inférence et les futurs workers d'exécution. Un même modèle peut être représenté par plusieurs profils de déploiement. L'architecture ne doit pas imposer de fournisseur spécifique.
+L'architecture cible sépare les agents, les services mutualisés, les fournisseurs d'inférence et les workers d'exécution. Un même modèle peut être représenté par plusieurs profils de déploiement. L'architecture ne doit pas imposer de fournisseur spécifique.
 
 ![Architecture logique d’Agentic RAG](assets/architecture-generale.svg)
 
@@ -47,7 +48,7 @@ L'architecture cible sépare les agents, les services mutualisés, les fournisse
 
 ## État des développements
 
-**7 jalons recettés sur 13 (53,8 % des jalons, pas une estimation du temps de travail restant).**
+**8 jalons recettés sur 13 (61,5 % des jalons, pas une estimation du temps de travail restant).**
 
 | Jalon | Fonctionnalités livrées | Validation |
 |---|---|---|
@@ -58,10 +59,11 @@ L'architecture cible sépare les agents, les services mutualisés, les fournisse
 | J4 — RAG hybride | Fragments, embeddings réutilisables, FTS, pgvector, graphe, fusion des résultats et provenance | 28 tests |
 | J5 — Contexte et mémoire | Budgets, manifestes de contexte, mémoire versionnée, compression, checkpoints et contrôle des conflits | 31 tests + build Vue |
 | J6 — Agents et outils | Définitions versionnées, instances indépendantes, 16 outils, boucle individuelle, permissions et approbations | 34 tests + build Vue + recette matérielle avec contrôle opérateur |
+| J7 — Orchestration | Graphe de tâches, concurrence, workers, baux, reprise et contrats versionnés | 38 tests + build Vue + recette multi-agent réelle à un slot |
 
-Les nombres de tests sont les totaux observés à chaque recette, et ne doivent pas être additionnés. Les migrations J2 à J6 ont été validées dans un environnement de test isolé ; leur déploiement en production n'est pas revendiqué. La consolidation J2 a également intégré les appels d'outils, JSON Schema et les compteurs spéculatifs.
+Les nombres de tests sont les totaux observés à chaque recette, et ne doivent pas être additionnés. Les migrations J2 à J7 ont été validées dans un environnement de test isolé ; leur déploiement en production n'est pas revendiqué. La consolidation J2 a également intégré les appels d'outils, JSON Schema et les compteurs spéculatifs.
 
-![Progression des tests de J1 à J6](assets/progression-tests.svg)
+![Progression des tests de J1 à J7](assets/progression-tests.svg)
 
 ## Infrastructure et inférence
 
@@ -209,7 +211,67 @@ Le premier essai matériel a été interrompu par la garde d'engagement Windows.
 
 La garde de 4 096 Mio a été respectée pendant le passage terminé. Le minimum de VRAM libre est de 1 168 Mio. Les pics de RAM résidente Qwen4 et E5 sont respectivement de 12 664 et 1 437 Mio, pour des pics de mémoire privée engagée de 34 428 et 4 035 Mio. E5 a calculé 20 vecteurs de 768 dimensions. Les fournisseurs et services de recette ont été arrêtés, sans réservation ni allocation GPU de recette résiduelle.
 
-Le J6 est recetté sur le périmètre individuel avec contrôle opérateur. La concurrence entre agents, la distribution et l'automatisation des modifications de code restent des jalons distincts.
+Le J6 est recetté sur le périmètre individuel avec contrôle opérateur. L'orchestration concurrente est traitée au J7 et les modifications de code au J8.
+
+## Orchestrator et Worker Manager
+
+### J7 — Orchestration parallèle et distribution
+
+Le J7 relie le moteur agentique au graphe persistant de tâches et aux réservations du routeur existant. Les étapes peuvent être confiées à un exécuteur interchangeable. Les workers d'exécution sont distincts des fournisseurs d'inférence ; la recette utilise des processus locaux de confiance. Les enveloppes JSON versionnées et les identifiants par installation préparent le J12 sans implémenter la fédération.
+
+Les 38 tests automatisés passent (140,41 s), ainsi que le typecheck et le build Vue. La migration J7 a été recettée uniquement dans l'environnement de test, avec conservation des données témoins J1 à J6. Les contrôles portent notamment sur les dépendances, les permissions, le renouvellement et l'expiration des baux, les réaffectations, le rejet des écritures tardives et la reprise.
+
+### Recette Chrome avec fournisseurs simulés
+
+| Mesure | Résultat |
+|---|---:|
+| Instances / définitions | 4 / 2 |
+| Endpoints HTTP simulés / processus workers | 2 / 2 |
+| Pic d'inférences simultanées | 2 |
+| Chevauchement des deux branches | 2,035 s |
+| Pic d'étapes d'outil simultanées | 1 |
+| Durée murale | 14,36 s |
+| Tokens simulés imputés | 2 915 |
+| Tentatives d'inférence / baux | 5 / 31 |
+| Messages de résultats | 2 (342 octets sérialisés) |
+
+La synthèse attend les deux branches et peut progresser pendant qu'une quatrième tâche attend une approbation. La pause, le redémarrage du backend, la reprise, le rejeu WebSocket et l'annulation ont été exercés dans Chrome réel avec PostgreSQL. Les fournisseurs d'inférence sont simulés : ces durées ne constituent pas des mesures de performance d'un LLM.
+
+### Recette multi-agent avec Qwen4 et E5
+
+![Graphe multi-agent et validation de la jonction](assets/j7-orchestration.svg)
+
+Le passage terminé utilise deux instances d'une même définition pour les analyses, puis une seconde définition pour la synthèse. Le contrôle indépendant confirme une relation d'import et d'appel entre deux composants et la normalisation d'un nom. Les trois preuves Git attendues concordent avec le corpus témoin. La synthèse cite également des références RAG accessoires, dont la sélection reste à affiner.
+
+Deux passages antérieurs n'ont pas abouti à la synthèse : le premier a produit deux montants dans le même texte, le second un JSON conforme contenant un montant erroné (120 au lieu de 108). Le validateur a rejeté le premier format et le second résultat a été contesté. La synthèse est restée bloquée dans les deux cas. Le scénario final a été recentré sur la vérification d'une dépendance de code ; il ne valide pas le calcul de facturation initial dans la recette J7.
+
+| Tâche (passage terminé) | Itérations | Outils réussis | Entrée / sortie observées | Tokens imputés | Entrée maximale | Durée murale |
+|---|---:|---:|---:|---:|---:|---:|
+| Dépendance de facturation | 4 | 5 | 14 492 / 528 | 15 020 | 5 615 | 96,78 s |
+| Normalisation du nom | 5 | 3 | 9 470 / 603 | 12 680 | 3 260 | 105,24 s |
+| Synthèse | 1 | 0 | 3 473 / 344 | 3 817 | 3 477 | 6,01 s |
+
+Le parcours complet dure **111,90 s**, avec deux tâches actives simultanément, mais au plus une inférence à la fois sur le slot 16K. La synthèse reçoit deux messages de résultats (3 257 octets sérialisés) après la fin des deux branches. Le routeur a déclaré abandonnée la tentative interrompue au redémarrage, puis libéré sa capacité. Les identifiants des instances sont conservés et l'événement final est rejoué via WebSocket.
+
+![Budget global et entrées maximales par tâche](assets/j7-budget.svg)
+
+Le budget imputé est de 31 517 tokens sur 120 000 (26,26 %). Les tokens imputés incluent la comptabilisation du parcours interrompu et ne se confondent pas avec les seuls usages observés. Neuf générations réussies sur dix tentatives présentent des débits de 86,52 à 132,55 tokens/s. Le MTP accepte 837 tokens sur 1 258 (66,53 %). Le nombre séparé de tokens de raisonnement n'est pas disponible.
+
+![Temps d'attente et d'inférence des deux branches](assets/j7-attentes.svg)
+
+Les attentes enregistrées sont de 69,58 s et 7,59 s pour les deux branches, et les temps d'inférence de 11,02 s et 8,37 s. Le parcours comporte une interruption et une reprise ; ces valeurs ne constituent pas un benchmark isolé de l'ordonnanceur. Aucun gain de parallélisme n'est calculé sans référence séquentielle comparable.
+
+| Ressources | J6 bis | J7 |
+|---|---:|---:|
+| Pic VRAM globale | 23 155 Mio | 23 157 Mio |
+| Pic RAM résidente Qwen4 | 12 664 Mio | 12 646 Mio |
+| Pic RAM résidente E5 | 1 437 Mio | 1 438 Mio |
+| Pic mémoire privée engagée Qwen4 | 34 428 Mio | 34 428 Mio |
+| Marge minimale d'engagement Windows | 16 230 Mio | 15 504 Mio |
+
+Le profil Low + MTP (profondeur 2), caches FP16 et un slot de 16 384 tokens est inchangé. E5 CUDA a calculé 20 vecteurs de 768 dimensions. La garde de 4 096 Mio est respectée sur 224 relevés. Le passage matériel enregistre 59 baux d'étape, deux identités de workers au fil du redémarrage, et au plus une étape d'outil simultanée. Le nettoyage confirme zéro exécution en cours, bail actif, réservation ou allocation GPU de recette.
+
+**Portée :** la progression concurrente et l'alternance sur un slot sont validées avec les modèles réels. Le chevauchement de deux générations est mesuré uniquement avec les fournisseurs simulés. Le J7 ne valide pas une infrastructure fédérée ni une exécution sur des machines tierces non fiables.
 
 ## Feuille de route
 
@@ -217,7 +279,6 @@ Le J6 est recetté sur le périmètre individuel avec contrôle opérateur. La c
 
 | Jalon à venir | Périmètre cible |
 |---|---|
-| J7 — Orchestration parallèle | Distribution des tâches, coordination des agents et gestion des ressources |
 | J8 — Développement autonome | Worktrees isolés, modifications contrôlées, tests et intégration Git |
 | J9 — Node Manager | Découverte et gestion de nœuds d'inférence distants, télémétrie, démarrage/arrêt des modèles |
 | J10 — Interopérabilité MCP | Intégration avec des outils et clients externes |
@@ -237,7 +298,7 @@ Périmètre envisagé :
 - Frontières de confiance explicites : isolation des opérations, vérification des contributions non fiables, validation indépendante, gestion des conflits, résistance aux identités multiples et révocation. Aucune intégration automatique de code non vérifié.
 - Validation progressive sur des corpus légalement accessibles : deux installations indépendantes, réseau de test, puis simulation de charge et mesure des coûts de coordination, du débit utile et de la tolérance aux pannes.
 
-L'hypothèse exploratoire d'un réseau de 100 000 à 200 000 participants représente une ambition de passage à l'échelle, non une capacité démontrée ni une promesse de performance. La capacité utile dépendra de la disponibilité des nœuds, de leur hétérogénéité, du volume de tâches parallélisables et du coût de validation. Le J7 doit préserver des contrats d'exécution compatibles avec cette évolution, sans implémenter la fédération prématurément. Les standards et protocoles de communication seront évalués au moment du J12.
+L'hypothèse exploratoire d'un réseau de 100 000 à 200 000 participants représente une ambition de passage à l'échelle, non une capacité démontrée ni une promesse de performance. La capacité utile dépendra de la disponibilité des nœuds, de leur hétérogénéité, du volume de tâches parallélisables et du coût de validation. Le J7 livre les contrats JSON versionnés, les identifiants par installation et une abstraction d'exécuteur. La fédération, le transport inter-installations et la coordination hiérarchique restent des objectifs. Les standards et protocoles de communication seront évalués au moment du J12.
 
 ## Limites et méthodologie
 
@@ -246,6 +307,6 @@ L'hypothèse exploratoire d'un réseau de 100 000 à 200 000 participants repré
 - Les scores cognitifs et visuels ne remplacent pas la compilation, les tests ni la vérification des preuves.
 - Le routeur rejette actuellement les messages image_url (HTTP 422), malgré la validation de la vision côté moteur d'inférence.
 - La coexistence de Qwen4 et E5 à 16K est recettée ; les profils à contexte long et la vision simultanée avec E5 ne sont pas encore validés.
-- La boucle agentique individuelle est recettée avec contrôle opérateur. L'autonomie de modification du code, l'orchestration parallèle, les workers distants et l'interopérabilité MCP complète restent à développer.
+- La boucle individuelle et l'orchestration multi-agent sont recettées, avec les limites des sorties structurées et de leur exactitude documentées. Les modifications autonomes du code, les workers distants, l'interopérabilité MCP complète et la fédération restent à développer.
 
-Les sources de cette synthèse sont les comptes rendus de recette J0 à J6 bis et les rapports expérimentaux Qwen4. Les chemins absolus, noms de machines, adresses réseau, identifiants locaux et secrets ont été exclus de la publication. Le matériel de référence et les versions logicielles sont conservés pour permettre l'interprétation des mesures.
+Les sources de cette synthèse sont les comptes rendus de recette J0 à J7 et les rapports expérimentaux Qwen4. Les chemins absolus, noms de machines, adresses réseau, identifiants locaux et secrets ont été exclus de la publication. Le matériel de référence et les versions logicielles sont conservés pour permettre l'interprétation des mesures.
