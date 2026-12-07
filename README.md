@@ -4,7 +4,7 @@
 
 RAG hybride · mémoire persistante · contexte dynamique · agents configurables · infrastructure d'inférence multi-modèles et multi-GPU.
 
-> **État du développement — 7 décembre 2026 : J0 à J7 recettés, J8 à venir.**
+> **État du développement — 7 décembre 2026 : J0 à J8 recettés, J9 à venir.**
 > Cette publication présente les développements et les résultats des recettes internes. Le code source et les journaux bruts ne sont pas inclus à ce stade. Les jalons futurs sont des objectifs, non des fonctionnalités déjà livrées.
 
 [Benchmarks Qwen4-35B-A3B : cognition, MTP, vision et contexte long](https://github.com/Fighter777/bench_qwen4-35b-a3b)
@@ -18,6 +18,7 @@ RAG hybride · mémoire persistante · contexte dynamique · agents configurable
 - [Gestion du contexte et mémoire persistante](#gestion-du-contexte-et-mémoire-persistante)
 - [Agent Manager et Tool Manager](#agent-manager-et-tool-manager)
 - [Orchestrator et Worker Manager](#orchestrator-et-worker-manager)
+- [Git Manager et développement autonome](#git-manager-et-développement-autonome)
 - [Feuille de route](#feuille-de-route)
 - [Limites et méthodologie](#limites-et-méthodologie)
 
@@ -31,7 +32,7 @@ L'architecture cible sépare les agents, les services mutualisés, les fournisse
 
 ![Architecture logique d’Agentic RAG](assets/architecture-generale.svg)
 
-*Les composants pointillés sont prévus dans les prochains jalons. Ce schéma logique ne représente pas une topologie réseau réelle.*
+*Ce schéma logique couvre les composants J0 à J8 ; les jalons suivants ne sont pas représentés. Il ne représente pas une topologie réseau réelle.*
 
 ### Stack technique
 
@@ -48,7 +49,7 @@ L'architecture cible sépare les agents, les services mutualisés, les fournisse
 
 ## État des développements
 
-**8 jalons recettés sur 13 (61,5 % des jalons, pas une estimation du temps de travail restant).**
+**9 jalons recettés sur 13 (69,2 % des jalons, pas une estimation du temps de travail restant).**
 
 | Jalon | Fonctionnalités livrées | Validation |
 |---|---|---|
@@ -60,10 +61,11 @@ L'architecture cible sépare les agents, les services mutualisés, les fournisse
 | J5 — Contexte et mémoire | Budgets, manifestes de contexte, mémoire versionnée, compression, checkpoints et contrôle des conflits | 31 tests + build Vue |
 | J6 — Agents et outils | Définitions versionnées, instances indépendantes, 16 outils, boucle individuelle, permissions et approbations | 34 tests + build Vue + recette matérielle avec contrôle opérateur |
 | J7 — Orchestration | Graphe de tâches, concurrence, workers, baux, reprise et contrats versionnés | 38 tests + build Vue + recette multi-agent réelle à un slot |
+| J8 — Développement autonome | Worktrees, écritures contrôlées, profils d'exécution, validation et intégration Git | 41 tests + contrôle du bail + build Vue + recette matérielle avec reprises opérateur |
 
-Les nombres de tests sont les totaux observés à chaque recette, et ne doivent pas être additionnés. Les migrations J2 à J7 ont été validées dans un environnement de test isolé ; leur déploiement en production n'est pas revendiqué. La consolidation J2 a également intégré les appels d'outils, JSON Schema et les compteurs spéculatifs.
+Les nombres de tests sont les totaux observés à chaque recette, et ne doivent pas être additionnés. Les migrations J2 à J8 ont été validées dans un environnement de test isolé ; leur déploiement en production n'est pas revendiqué. La consolidation J2 a également intégré les appels d'outils, JSON Schema et les compteurs spéculatifs.
 
-![Progression des tests de J1 à J7](assets/progression-tests.svg)
+![Progression des tests de J1 à J8](assets/progression-tests.svg)
 
 ## Infrastructure et inférence
 
@@ -273,14 +275,74 @@ Le profil Low + MTP (profondeur 2), caches FP16 et un slot de 16 384 tokens est 
 
 **Portée :** la progression concurrente et l'alternance sur un slot sont validées avec les modèles réels. Le chevauchement de deux générations est mesuré uniquement avec les fournisseurs simulés. Le J7 ne valide pas une infrastructure fédérée ni une exécution sur des machines tierces non fiables.
 
+## Git Manager et développement autonome
+
+### J8 — Worktrees, modifications, tests et intégration
+
+Le moteur agentique peut désormais modifier des fichiers, vérifier leur empreinte, exécuter des profils de validation autorisés et proposer des contributions Git. Chaque tâche de développement dispose d'un worktree distinct. Le dépôt de référence et les modifications locales de l'utilisateur sont préservés. L'intégration combine les contributions sur un candidat distinct, soumis à des validations et à une approbation explicite.
+
+La migration J8 a été appliquée uniquement dans l'environnement de test. Les témoins J1 à J7 ont été conservés, et Alembic confirme la cohérence du schéma. La suite PostgreSQL passe **41 tests en 233,59 s**, ainsi qu'un contrôle complémentaire de révocation du bail avant écriture. Le typecheck et le build Vue réussissent.
+
+### Recette Chrome et compatibilité Linux
+
+Avec PostgreSQL réel et deux fournisseurs simulés, Chrome a exercé la création de deux tâches de développement et de leurs worktrees, les différences Git, les journaux de tests, la suspension, le redémarrage, la reprise et le rejeu WebSocket. Un conflit sur une même ligne a été conservé avec ses contributions originales. L'opérateur a refusé puis approuvé le même candidat combiné dont le test indépendant avait réussi. Les worktrees propres déjà intégrés ont été nettoyés ; le candidat en conflit est conservé pour inspection.
+
+Une sortie de format invalide a été conservée dans la trace initiale. La reprise avec le schéma natif déclaré a produit une sortie conforme, dont la valeur a été vérifiée indépendamment.
+
+Sous Ubuntu WSL, les contrôles Git et sous-processus sur le système de fichiers Linux ont confirmé l'indépendance des worktrees, leurs empreintes, le refus d'un accès via un lien symbolique et le code de sortie réel d'un profil. Les invariants PostgreSQL ont été exercés sous Windows. Il ne s'agit pas encore d'une recette complète sur une seconde machine physique.
+
+### Développement réel avec Qwen4 et E5
+
+![Deux agents, reprises ciblées et intégration des contributions](assets/j8-developpement.svg)
+
+Le dépôt témoin comporte deux critères d'acceptation indépendants : le bornage numérique et la normalisation des espaces. Ils échouent initialement pour les raisons attendues. Deux agents choisissent les outils de recherche, lecture, modification, vérification syntaxique et tests. La pause après le premier patch et la relance du backend conservent le snapshot et l'empreinte du diff.
+
+Le premier passage produit le correctif de chaque composant et un commit de normalisation. La facturation est validée, mais son commit échoue lorsque plusieurs bancs d'essai partagent la base de test avec des racines de stockage différentes. Une reprise répétant un profil déjà réussi est arrêtée par la limite de répétition.
+
+La finalisation ciblée réutilise le commit de normalisation à l'identique. L'opérateur restaure les octets du correctif de facturation déjà généré par le modèle. Qwen4 vérifie le diff et finalise le second commit et sa proposition. Les deux contributions sont approuvées et intégrées localement. Les validations individuelles et les tests indépendants combinés réussissent.
+
+Le parcours réel comprend donc deux reprises ciblées et une intervention opérateur pour restaurer le correctif et vérifier les preuves. Il ne démontre pas une autonomie complète sans intervention humaine.
+
+| Mesure | Passage initial | Reprise après répétition bloquée | Finalisation ciblée |
+|---|---:|---:|---:|
+| Itérations | 31 | 6 | 4 |
+| Appels d'outils enregistrés | 34 | 9 | 3 |
+| Tokens d'entrée remontés | 117 761 | 21 666 | 5 840 |
+| Tokens de sortie remontés | 2 714 | 482 | 389 |
+| Tokens imputés | 142 531 | 22 148 | 6 229 |
+| Tentatives sans comptage fournisseur | 4 | 0 | 0 |
+| Temps en file J2 cumulé | 96,27 s | 1,19 s | 0,84 s |
+| Durée J2 d'inférence cumulée | 63,03 s | 12,46 s | 6,16 s |
+| Débit de génération médian remonté | 124,80 t/s | 125,77 t/s | 123,89 t/s |
+| Acceptation MTP | 1 504 / 2 366 | 267 / 418 | 217 / 338 |
+| Pic VRAM globale | 22 804 Mio | 22 802 Mio | 22 802 Mio |
+| Marge minimale d'engagement | 19 569 Mio | 19 811 Mio | 19 478 Mio |
+
+Les trois passages totalisent 41 itérations, 46 appels d'outils enregistrés, 145 267 tokens d'entrée et 3 585 tokens de sortie rapportés, pour 170 908 tokens imputés. Les tentatives sans comptage fournisseur empêchent d'établir la consommation réelle exacte à partir de ces seules mesures.
+
+Le premier passage dure 174,69 s ; la finalisation ciblée dure 33,19 s, préparation de la validation, intégration et nettoyage inclus. Les durées de ces deux passages ne constituent pas une mesure murale exhaustive de la campagne.
+
+![Tokens imputés et entrée maximale du J8](assets/j8-budget.svg)
+
+L'entrée maximale rapportée lors du passage initial atteint 6 644 tokens, soit 40,55 % du slot physique de 16 384 tokens avant réserve de génération. Le contexte cumulé n'est pas une occupation simultanée du slot.
+
+### Indexation des worktrees et ressources
+
+La recherche sur les fichiers courants couvre le texte, les symboles et les observations de dépendance syntaxique. Pendant le premier passage, l'index temporaire recalcule sept entrées et en réutilise quatorze, soit 14/21 opérations de réutilisation ou recalcul. E5 CUDA construit les deux embeddings de référence en un lot. Le score vectoriel des nouveaux fragments du worktree n'est pas encore couvert.
+
+![Comparaison descriptive des ressources J5 à J8](assets/j8-ressources.svg)
+
+Le profil Qwen4 Low + MTP profondeur 2, caches FP16 et un slot 16K est conservé. Les pics résidents Qwen4 et E5 atteignent respectivement 12 660 et 1 429 Mio. La garde d'engagement de 4 096 Mio n'est jamais franchie. Le nettoyage final confirme l'arrêt des services de recette, l'absence de réservation, de bail actif et d'exécution en cours, ainsi que la libération des allocations GPU.
+
+**Limites et suites :** l'exécution locale est réservée aux dépôts de confiance et utilise les droits de l'hôte. Un worktree n'est pas une sandbox de sécurité. Le placement des workers doit tenir compte de l'accessibilité effective du stockage. La récupération supervisée des processus orphelins après arrêt brutal, le score vectoriel des nouveaux fragments et l'exécution de code non fiable restent à traiter. Les tests combinés vérifient les incompatibilités fonctionnelles exercées par ce corpus limité ; aucun gain de parallélisme n'est établi en l'absence de référence séquentielle comparable.
+
 ## Feuille de route
 
 ![Jalons J0 à J12](assets/roadmap.svg)
 
 | Jalon à venir | Périmètre cible |
 |---|---|
-| J8 — Développement autonome | Worktrees isolés, modifications contrôlées, tests et intégration Git |
-| J9 — Node Manager | Découverte et gestion de nœuds d'inférence distants, télémétrie, démarrage/arrêt des modèles |
+| J9 — Node Manager | Découverte et gestion des nœuds distants, télémétrie, cycle de vie des modèles, affinité du stockage et supervision des processus |
 | J10 — Interopérabilité MCP | Intégration avec des outils et clients externes |
 | J11 — Recette réelle | Validation sur des projets logiciels représentatifs |
 | J12 — Fédération et calcul collaboratif | Agents externes autonomes, mutualisation volontaire des ressources, coordination inter-instances et validation distribuée |
@@ -303,10 +365,10 @@ L'hypothèse exploratoire d'un réseau de 100 000 à 200 000 participants repré
 ## Limites et méthodologie
 
 - Les résultats sont issus de recettes internes, sur des corpus ciblés. Ils ne constituent ni une évaluation indépendante ni une garantie de performance sur tous les projets.
-- Le RAG couvre actuellement les commits Git et quatre formats syntaxiques. L'indexation du working tree, le dispatch dynamique et l'inférence complète de types restent hors couverture actuelle.
+- Le RAG couvre les commits Git et les analyses lexicales et syntaxiques des worktrees sur les formats pris en charge. Le score vectoriel des nouveaux fragments, le dispatch dynamique et l'inférence complète de types restent hors couverture actuelle.
 - Les scores cognitifs et visuels ne remplacent pas la compilation, les tests ni la vérification des preuves.
 - Le routeur rejette actuellement les messages image_url (HTTP 422), malgré la validation de la vision côté moteur d'inférence.
 - La coexistence de Qwen4 et E5 à 16K est recettée ; les profils à contexte long et la vision simultanée avec E5 ne sont pas encore validés.
-- La boucle individuelle et l'orchestration multi-agent sont recettées, avec les limites des sorties structurées et de leur exactitude documentées. Les modifications autonomes du code, les workers distants, l'interopérabilité MCP complète et la fédération restent à développer.
+- La boucle individuelle, l'orchestration et les modifications de code multi-agent sont recettées avec les interventions opérateur documentées. L'isolation des exécutables non fiables, la gestion distante des nœuds, l'interopérabilité MCP complète et la fédération restent à développer.
 
-Les sources de cette synthèse sont les comptes rendus de recette J0 à J7 et les rapports expérimentaux Qwen4. Les chemins absolus, noms de machines, adresses réseau, identifiants locaux et secrets ont été exclus de la publication. Le matériel de référence et les versions logicielles sont conservés pour permettre l'interprétation des mesures.
+Les sources de cette synthèse sont les comptes rendus de recette J0 à J8 et les rapports expérimentaux Qwen4. Les chemins absolus, noms de machines, adresses réseau, identifiants locaux et secrets ont été exclus de la publication. Le matériel de référence et les versions logicielles sont conservés pour permettre l'interprétation des mesures.
