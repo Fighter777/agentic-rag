@@ -4,7 +4,7 @@
 
 RAG hybride · mémoire persistante · contexte dynamique · agents configurables · infrastructure d'inférence multi-modèles et multi-GPU.
 
-> **État du développement — 7 décembre 2026 : J0 à J8 recettés, J9 à venir.**
+> **État du développement — 7 décembre 2026 : J0 à J8 recettés, J9 en cours (recette intermédiaire).**
 > Cette publication présente les développements et les résultats des recettes internes. Le code source et les journaux bruts ne sont pas inclus à ce stade. Les jalons futurs sont des objectifs, non des fonctionnalités déjà livrées.
 
 [Benchmarks Qwen4-35B-A3B : cognition, MTP, vision et contexte long](https://github.com/Fighter777/bench_qwen4-35b-a3b)
@@ -19,6 +19,7 @@ RAG hybride · mémoire persistante · contexte dynamique · agents configurable
 - [Agent Manager et Tool Manager](#agent-manager-et-tool-manager)
 - [Orchestrator et Worker Manager](#orchestrator-et-worker-manager)
 - [Git Manager et développement autonome](#git-manager-et-développement-autonome)
+- [Node Manager — J9 en cours](#node-manager--j9-en-cours)
 - [Feuille de route](#feuille-de-route)
 - [Limites et méthodologie](#limites-et-méthodologie)
 
@@ -336,13 +337,37 @@ Le profil Qwen4 Low + MTP profondeur 2, caches FP16 et un slot 16K est conservé
 
 **Limites et suites :** l'exécution locale est réservée aux dépôts de confiance et utilise les droits de l'hôte. Un worktree n'est pas une sandbox de sécurité. Le placement des workers doit tenir compte de l'accessibilité effective du stockage. La récupération supervisée des processus orphelins après arrêt brutal, le score vectoriel des nouveaux fragments et l'exécution de code non fiable restent à traiter. Les tests combinés vérifient les incompatibilités fonctionnelles exercées par ce corpus limité ; aucun gain de parallélisme n'est établi en l'absence de référence séquentielle comparable.
 
+## Node Manager — J9 en cours
+
+**Point d'avancement du 7 décembre 2026 — recette intermédiaire, jalon non recetté.**
+
+Le premier parcours matériel Windows a réussi : le Node Manager a demandé au Node Agent de lancer Qwen4 puis E5 sur la RTX 3090. Le routeur J2 a exécuté une génération en mode Low et une requête d'embeddings de 768 dimensions. Les deux fournisseurs ont ensuite été arrêtés par le Node Agent. Le premier essai avait nécessité la transmission à E5 des variables de cache de son profil habituel.
+
+La migration J9 a été appliquée uniquement dans l'environnement de test. Le compte rendu intermédiaire confirme la conservation des témoins J1 à J8, notamment d'un worktree, de sa validation et de sa proposition d'intégration.
+
+| Contrôle | État intermédiaire |
+|---|---|
+| Migration de test et conservation des témoins | Réalisées |
+| Lancement de Qwen4 puis E5 via le Node Agent | Réussi sous Windows |
+| Génération et embeddings via le routeur | Réussis |
+| Arrêt des deux fournisseurs par le Node Agent | Réussi |
+| Affinité workers / stockage | Validation finale à confirmer |
+| Supervision et récupération des processus orphelins | À confirmer |
+| Recette Linux, réseau et topologies distribuées | À confirmer |
+| Indexation vectorielle des worktrees | À confirmer |
+| Recette Chrome, non-régression et nettoyage global | À confirmer |
+
+Le développement est temporairement suspendu à la suite d'une limite d'utilisation de l'outil de développement. La reprise devra consolider les preuves existantes et terminer les contrôles restants, sans répéter inutilement le parcours matériel réussi.
+
+Aucune mesure détaillée de performance, validation multi-machine physique ou validation finale J9 n'est revendiquée à ce stade. Le nombre de jalons recettés reste de 9 sur 13 ; le dernier jalon entièrement recetté est le J8.
+
 ## Feuille de route
 
 ![Jalons J0 à J12](assets/roadmap.svg)
 
 | Jalon à venir | Périmètre cible |
 |---|---|
-| J9 — Node Manager | Découverte et gestion des nœuds distants, télémétrie, cycle de vie des modèles, affinité du stockage et supervision des processus |
+| J9 — Node Manager (en cours) | Découverte et gestion des nœuds distants, télémétrie, cycle de vie des modèles, affinité du stockage et supervision des processus |
 | J10 — Interopérabilité MCP | Intégration avec des outils et clients externes |
 | J11 — Recette réelle | Validation sur des projets logiciels représentatifs |
 | J12 — Fédération et calcul collaboratif | Agents externes autonomes, mutualisation volontaire des ressources, coordination inter-instances et validation distribuée |
@@ -369,6 +394,6 @@ L'hypothèse exploratoire d'un réseau de 100 000 à 200 000 participants repré
 - Les scores cognitifs et visuels ne remplacent pas la compilation, les tests ni la vérification des preuves.
 - Le routeur rejette actuellement les messages image_url (HTTP 422), malgré la validation de la vision côté moteur d'inférence.
 - La coexistence de Qwen4 et E5 à 16K est recettée ; les profils à contexte long et la vision simultanée avec E5 ne sont pas encore validés.
-- La boucle individuelle, l'orchestration et les modifications de code multi-agent sont recettées avec les interventions opérateur documentées. L'isolation des exécutables non fiables, la gestion distante des nœuds, l'interopérabilité MCP complète et la fédération restent à développer.
+- La boucle individuelle, l'orchestration et les modifications de code multi-agent sont recettées avec les interventions opérateur documentées. L'isolation des exécutables non fiables, la validation complète de la gestion distante des nœuds (J9 en cours), l'interopérabilité MCP complète et la fédération restent à réaliser.
 
-Les sources de cette synthèse sont les comptes rendus de recette J0 à J8 et les rapports expérimentaux Qwen4. Les chemins absolus, noms de machines, adresses réseau, identifiants locaux et secrets ont été exclus de la publication. Le matériel de référence et les versions logicielles sont conservés pour permettre l'interprétation des mesures.
+Les sources de cette synthèse sont les comptes rendus de recette J0 à J8, le compte rendu intermédiaire J9 et les rapports expérimentaux Qwen4. Les chemins absolus, noms de machines, adresses réseau, identifiants locaux et secrets ont été exclus de la publication. Le matériel de référence et les versions logicielles sont conservés pour permettre l'interprétation des mesures.
