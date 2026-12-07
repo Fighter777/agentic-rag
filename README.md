@@ -47,7 +47,7 @@ L'architecture cible sépare les agents, les services mutualisés, les fournisse
 
 ## État des développements
 
-**7 jalons recettés sur 12 (58,3 % des jalons, pas une estimation du temps de travail restant).**
+**7 jalons recettés sur 13 (53,8 % des jalons, pas une estimation du temps de travail restant).**
 
 | Jalon | Fonctionnalités livrées | Validation |
 |---|---|---|
@@ -213,7 +213,7 @@ Le J6 est recetté sur le périmètre individuel avec contrôle opérateur. La c
 
 ## Feuille de route
 
-![Jalons J0 à J11](assets/roadmap.svg)
+![Jalons J0 à J12](assets/roadmap.svg)
 
 | Jalon à venir | Périmètre cible |
 |---|---|
@@ -222,6 +222,22 @@ Le J6 est recetté sur le périmètre individuel avec contrôle opérateur. La c
 | J9 — Node Manager | Découverte et gestion de nœuds d'inférence distants, télémétrie, démarrage/arrêt des modèles |
 | J10 — Interopérabilité MCP | Intégration avec des outils et clients externes |
 | J11 — Recette réelle | Validation sur des projets logiciels représentatifs |
+| J12 — Fédération et calcul collaboratif | Agents externes autonomes, mutualisation volontaire des ressources, coordination inter-instances et validation distribuée |
+
+### J12 — Fédération et calcul collaboratif (objectif de recherche)
+
+Le J12 étendrait l'orchestration à plusieurs installations indépendantes d'Agentic RAG et à des agents externes disposant de leur propre moteur, de leurs modèles et de leur infrastructure. Un agent collaboratif est distinct d'un endpoint d'inférence et d'un worker d'exécution. La participation doit rester volontaire, révocable et limitée aux ressources et projets autorisés par leur propriétaire.
+
+Périmètre envisagé :
+
+- Registre fédéré des agents et des capacités, découverte, identité et authentification, autorisation par projet, contrats d'échange versionnés et adaptateurs interchangeables.
+- Attribution de tâches, baux, annulation, reprise et réaffectation malgré les déconnexions, avec quotas CPU/GPU, mémoire, réseau et temps d'utilisation configurables.
+- Échanges de résultats structurés, preuves et références de versions ; partage minimal des données nécessaires, sans accès implicite aux mémoires privées ni aux secrets.
+- Coordination hiérarchique entre orchestrateurs, déduplication des tâches, stockage des artefacts par empreinte, gestion de la charge et des dépendances.
+- Frontières de confiance explicites : isolation des opérations, vérification des contributions non fiables, validation indépendante, gestion des conflits, résistance aux identités multiples et révocation. Aucune intégration automatique de code non vérifié.
+- Validation progressive sur des corpus légalement accessibles : deux installations indépendantes, réseau de test, puis simulation de charge et mesure des coûts de coordination, du débit utile et de la tolérance aux pannes.
+
+L'hypothèse exploratoire d'un réseau de 100 000 à 200 000 participants représente une ambition de passage à l'échelle, non une capacité démontrée ni une promesse de performance. La capacité utile dépendra de la disponibilité des nœuds, de leur hétérogénéité, du volume de tâches parallélisables et du coût de validation. Le J7 doit préserver des contrats d'exécution compatibles avec cette évolution, sans implémenter la fédération prématurément. Les standards et protocoles de communication seront évalués au moment du J12.
 
 ## Limites et méthodologie
 
