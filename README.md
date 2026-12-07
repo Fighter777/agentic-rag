@@ -27,36 +27,7 @@ Le projet privilégie les traitements déterministes pour l'indexation, la reche
 
 L'architecture cible sépare les agents, les services mutualisés, les fournisseurs d'inférence et les futurs workers d'exécution. Un même modèle peut être représenté par plusieurs profils de déploiement. L'architecture ne doit pas imposer de fournisseur spécifique.
 
-```mermaid
-flowchart TD
-    UI["Interface Web · Vue 3"] --> API["API FastAPI · événements WebSocket"]
-    API --> PM["Gestion des projets et dépôts"]
-    API --> CM["J5 · Context Manager"]
-    API --> MM["J5 · Memory Manager / checkpoints"]
-    PM --> IDX["J3 · Indexation Tree-sitter"]
-    IDX --> RAG["J4 · RAG hybride et graphe"]
-    RAG --> CM
-    MM --> CM
-    CM --> IR["J2 · Routeur d'inférence"]
-    RAG --> IR
-    IR --> LLM["LLM génératif · Qwen4"]
-    IR --> EMB["Embeddings · E5"]
-    IR --> OTHER["Autres endpoints configurables"]
-    IDX --> DB[("PostgreSQL · pgvector · FTS")]
-    RAG --> DB
-    MM --> DB
-    API -.-> AG["J6 · Agents et outils"]
-    AG -.-> ORCH["J7 · Orchestration distribuée"]
-    ORCH -.-> WORK["J8 · Workers / worktrees"]
-    ORCH -.-> IR
-    AG -.-> CM
-    classDef done fill:#dbeafe,stroke:#2563eb,color:#172554
-    classDef future fill:#f3e8ff,stroke:#9333ea,color:#581c87,stroke-dasharray:5 4
-    classDef storage fill:#dcfce7,stroke:#16a34a,color:#14532d
-    class UI,API,PM,CM,MM,IDX,RAG,IR,LLM,EMB,OTHER done
-    class AG,ORCH,WORK future
-    class DB storage
-```
+![Architecture logique d’Agentic RAG](assets/architecture-generale.svg)
 
 *Les composants pointillés sont prévus dans les prochains jalons. Ce schéma logique ne représente pas une topologie réseau réelle.*
 
@@ -88,37 +59,13 @@ flowchart TD
 
 Les nombres de tests sont les totaux observés à chaque recette, et ne doivent pas être additionnés. Les migrations J2 à J5 ont été validées dans un environnement de test isolé ; leur déploiement en production n'est pas revendiqué. La consolidation J2 a également intégré les appels d'outils, JSON Schema et les compteurs spéculatifs.
 
-```mermaid
-xychart-beta
-    title "Progression des tests automatisés"
-    x-axis ["J1","J2","J3","J4","J5"]
-    y-axis "Tests validés" 0 --> 35
-    bar [9,18,23,28,31]
-```
+![Progression des tests de J1 à J5](assets/progression-tests.svg)
 
 ## Infrastructure et inférence
 
 Le J2 fournit un registre configurable des machines, modèles, endpoints et déploiements, un routeur avec suivi de disponibilité, réservations de capacité, files d'attente, annulation et suivi des requêtes. Les politiques de routage et la télémétrie tiennent compte des capacités annoncées par les fournisseurs ; les métriques indisponibles ne sont pas inventées.
 
-```mermaid
-flowchart TD
-    U["Requête de génération ou d'embeddings"] --> R["Routeur d'inférence"]
-    CFG["Registre · modèles / déploiements / capacités"] --> R
-    R --> Q["File d'attente et réservation"]
-    Q --> A["Endpoint A · LLM"]
-    Q --> B["Endpoint B · embeddings"]
-    Q --> C["Endpoint C · fournisseur alternatif"]
-    A --> E["Streaming / usage / résultat"]
-    B --> E
-    C --> E
-    E --> W["Événements persistants · interface Web"]
-    E --> X["Libération de réservation"]
-    H["Supervision disponibilité et capacité"] --> R
-    classDef service fill:#dbeafe,stroke:#2563eb,color:#172554
-    classDef provider fill:#dcfce7,stroke:#16a34a,color:#14532d
-    class R,Q,CFG,H service
-    class A,B,C provider
-```
+![Fonctionnement du routeur d’inférence](assets/routeur-inference.svg)
 
 La recette J2 a notamment distribué dix requêtes simulées entre deux endpoints, vérifié l'annulation d'une génération réelle et la libération de son slot. La consolidation a ajouté les formats structurés et appels d'outils compatibles avec les fournisseurs qui les proposent.
 
@@ -145,27 +92,7 @@ L'interface permet de déclencher, suivre, annuler ou reprendre une indexation, 
 
 ### J4 — Recherche hybride et graphe
 
-```mermaid
-flowchart TD
-    G["Dépôts Git · snapshots"] --> T["Tree-sitter · fichiers / symboles"]
-    T --> C["Fragments syntaxiques · empreintes · provenance"]
-    C --> E["Recherche exacte"]
-    C --> F["Recherche lexicale · FTS"]
-    C --> V["Recherche vectorielle · E5 / pgvector"]
-    T --> D["Graphe de dépendances"]
-    E --> R["Fusion et classement"]
-    F --> R
-    V --> R
-    D --> R
-    R --> P["Résultats · scores · fichier · commit · lignes"]
-    P --> M["J5 · Context Manager"]
-    classDef lexical fill:#dbeafe,stroke:#2563eb,color:#172554
-    classDef vector fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef graph fill:#f3e8ff,stroke:#9333ea,color:#581c87
-    class E,F,R,M lexical
-    class V vector
-    class D graph
-```
+![Architecture du RAG hybride](assets/rag-hybride.svg)
 
 Les embeddings E5 de 768 dimensions sont calculés via le routeur J2. Les vecteurs compatibles sont réutilisés ; la provenance Git demeure associée aux fragments. Le graphe conserve les relations syntaxiques vérifiables et signale les ambiguïtés plutôt que de présenter une résolution incertaine comme un fait.
 
@@ -183,15 +110,7 @@ Les embeddings E5 de 768 dimensions sont calculés via le routeur J2. Les vecteu
 | Vectoriel | 10/10 | 100 % | 22 % | 0,867 | 368,5 ms |
 | Hybride | 10/10 | 100 % | 22 % | 0,667 | 54,8 ms |
 
-```mermaid
-xychart-beta
-    title "Pertinence du RAG — Recall@5, Precision@5 et MRR@5"
-    x-axis ["Lexical","Vectoriel","Hybride"]
-    y-axis "Score normalisé (%)" 0 --> 100
-    bar [80,100,100]
-    bar [18,22,22]
-    bar [67,86.7,66.7]
-```
+![Comparaison Recall, Precision et MRR](assets/pertinence-rag.svg)
 
 *Première série : Recall@5 ; deuxième : Precision@5 ; troisième : MRR@5 exprimé sur 100.*
 
@@ -205,44 +124,9 @@ En mode dégradé, la recherche exacte, le lexical et le graphe restent disponib
 
 Le Context Manager assemble les informations pertinentes dans le budget du déploiement sélectionné. Les informations sources sont conservées séparément des synthèses ; une réponse générée ne constitue pas automatiquement une preuve vérifiée.
 
-```mermaid
-flowchart TD
-    R["RAG hybride · code et symboles"] --> C["Context Manager"]
-    M["Mémoire versionnée · connaissances et preuves"] --> C
-    T["Tâche active · objectifs et contraintes"] --> C
-    C --> B["Budget de tokens · priorisation · déduplication"]
-    B --> L["LLM · contexte temporaire"]
-    L --> O["Résultats · observations · décisions"]
-    O --> P["Memory Manager · validation / persistance"]
-    P --> M
-    P --> K["Checkpoints · reprise"]
-    K --> T
-    classDef context fill:#dbeafe,stroke:#2563eb,color:#172554
-    classDef memory fill:#f3e8ff,stroke:#9333ea,color:#581c87
-    classDef inference fill:#dcfce7,stroke:#16a34a,color:#14532d
-    class C,B,R context
-    class M,P,K memory
-    class L inference
-```
+![Cycle de gestion du contexte et de la mémoire](assets/contexte-memoire.svg)
 
-```mermaid
-flowchart LR
-    S[("Connaissances persistantes")] --> A["Contexte A · budget limité"]
-    A --> P1["Checkpoint A"]
-    P1 --> B["Contexte B · reconstruit"]
-    S --> B
-    B --> P2["Checkpoint B"]
-    P2 --> C["Contexte C · reconstruit"]
-    S --> C
-    C --> P3["Checkpoint C"]
-    P1 -.-> S
-    P2 -.-> S
-    P3 -.-> S
-    classDef memory fill:#f3e8ff,stroke:#9333ea,color:#581c87
-    classDef context fill:#dbeafe,stroke:#2563eb,color:#172554
-    class S,P1,P2,P3 memory
-    class A,B,C context
-```
+![Mémoire PostgreSQL et trois contextes reconstruits dans le temps](assets/contextes-successifs.svg)
 
 *La continuité de la tâche repose sur des états persistants, et non sur la conservation du cache KV du modèle.*
 
@@ -265,20 +149,9 @@ Qwen4 Low + MTP à 16 384 tokens et E5 CUDA ont fonctionné conjointement sur un
 | Pic VRAM globale | 23 303 Mio |
 | Pic RAM résidente Qwen4 / E5 | 12 650 / 1 437 Mio |
 
-```mermaid
-xychart-beta
-    title "J5 · Volume cumulé (tokens)"
-    x-axis ["Dossier source", "Entrées LLM"]
-    y-axis "Tokens" 0 --> 140000
-    bar [134260,23989]
-```
+![Volume du dossier source et entrées LLM](assets/volume-contexte.svg)
 
-```mermaid
-pie showData
-    title "Slot 16K — entrée maximale et capacité restante"
-    "Entrée maximale" : 5777
-    "Capacité restante avant génération" : 10607
-```
+![Répartition du slot 16K](assets/budget-contexte.svg)
 
 Le volume source représente 8,19 fenêtres de 16K. Les entrées cumulées sont inférieures de 82,13 % au volume source, et l'entrée maximale ne représente que 35,26 % du slot, avant réserve de génération. Ces ratios décrivent ce scénario et ne constituent pas une mesure universelle de compression sans perte.
 
@@ -286,23 +159,7 @@ Le dernier appel retrouve le code de la première vague après six nouvelles not
 
 ## Feuille de route
 
-```mermaid
-flowchart TD
-    J0["J0 · Architecture"] --> J1["J1 · Projets"] --> J2["J2 · Inférence"]
-    J2 --> J3["J3 · Indexation"] --> J4["J4 · RAG"] --> J5["J5 · Mémoire"]
-    J5 --> J6["J6 · Agents / outils"]
-    J6 --> J7["J7 · Orchestration"]
-    J7 --> J8["J8 · Développement autonome"]
-    J8 --> J9["J9 · Nodes distants"]
-    J9 --> J10["J10 · MCP"]
-    J10 --> J11["J11 · Projets réels"]
-    classDef done fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef next fill:#dbeafe,stroke:#2563eb,color:#172554
-    classDef future fill:#f3e8ff,stroke:#9333ea,color:#581c87,stroke-dasharray:5 4
-    class J0,J1,J2,J3,J4,J5 done
-    class J6 next
-    class J7,J8,J9,J10,J11 future
-```
+![Jalons J0 à J11](assets/roadmap.svg)
 
 | Jalon à venir | Périmètre cible |
 |---|---|
@@ -315,23 +172,7 @@ flowchart TD
 
 ### J6 — Architecture cible (non livrée)
 
-```mermaid
-flowchart TD
-    U["Interface · Agent Manager"] --> D["Définition versionnée"]
-    D --> A["Instance A · tâche 1"]
-    D --> B["Instance B · tâche 2"]
-    A --> T["Tool Manager · permissions · schémas · journal"]
-    B --> T
-    A --> C["Context Manager"]
-    B --> C
-    T --> R["RAG · mémoire · Git · checkpoints"]
-    C --> I["Inference Router"]
-    I --> L["Déploiements de modèles"]
-    classDef future fill:#f3e8ff,stroke:#9333ea,color:#581c87,stroke-dasharray:5 4
-    classDef done fill:#dbeafe,stroke:#2563eb,color:#172554
-    class U,D,A,B,T future
-    class C,R,I,L done
-```
+![Définitions et instances des agents](assets/agents-j6.svg)
 
 Les rôles ne doivent pas être codés en dur. Une définition décrit notamment les instructions, modèles autorisés, politiques de contexte et de mémoire, outils et permissions ; chaque instance conserve son propre état d'exécution. L'exécution parallèle est prévue au J7.
 
