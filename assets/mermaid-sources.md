@@ -1,5 +1,6 @@
 # Sources des schémas
 
+Archive des définitions Mermaid initiales (état J5). Les SVG du README constituent la version actualisée ; les statuts historiques ci-dessous ne décrivent pas la livraison J6.
 Définitions Mermaid d'origine, conservées pour référence.
 
 ## architecture-generale.svg
