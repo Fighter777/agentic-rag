@@ -4,7 +4,7 @@
 
 RAG hybride · mémoire persistante · contexte dynamique · agents configurables · infrastructure d'inférence multi-modèles et multi-GPU.
 
-> **État du développement — 7 décembre 2026 : J0 à J8 recettés, J9 en cours (recette intermédiaire).**
+> **État du développement — 14 décembre 2026 : J0 à J9 recettés dans leur périmètre de confiance ; durcissement J9a en préparation.**
 > Cette publication présente les développements et les résultats des recettes internes. Le code source et les journaux bruts ne sont pas inclus à ce stade. Les jalons futurs sont des objectifs, non des fonctionnalités déjà livrées.
 
 [Benchmarks Qwen4-35B-A3B : cognition, MTP, vision et contexte long](https://github.com/Fighter777/bench_qwen4-35b-a3b)
@@ -19,7 +19,8 @@ RAG hybride · mémoire persistante · contexte dynamique · agents configurable
 - [Agent Manager et Tool Manager](#agent-manager-et-tool-manager)
 - [Orchestrator et Worker Manager](#orchestrator-et-worker-manager)
 - [Git Manager et développement autonome](#git-manager-et-développement-autonome)
-- [Node Manager — J9 en cours](#node-manager--j9-en-cours)
+- [Node Manager — J9](#node-manager--j9)
+- [Qualification d'un second poste](#qualification-dun-second-poste)
 - [Feuille de route](#feuille-de-route)
 - [Limites et méthodologie](#limites-et-méthodologie)
 
@@ -50,7 +51,7 @@ L'architecture cible sépare les agents, les services mutualisés, les fournisse
 
 ## État des développements
 
-**9 jalons recettés sur 13 (69,2 % des jalons, pas une estimation du temps de travail restant).**
+**10 jalons historiques recettés sur 13 (76,9 %, pas une estimation du temps restant). Les extensions J9a et J9b ne sont pas comptées séparément dans ce référentiel.**
 
 | Jalon | Fonctionnalités livrées | Validation |
 |---|---|---|
@@ -63,10 +64,11 @@ L'architecture cible sépare les agents, les services mutualisés, les fournisse
 | J6 — Agents et outils | Définitions versionnées, instances indépendantes, 16 outils, boucle individuelle, permissions et approbations | 34 tests + build Vue + recette matérielle avec contrôle opérateur |
 | J7 — Orchestration | Graphe de tâches, concurrence, workers, baux, reprise et contrats versionnés | 38 tests + build Vue + recette multi-agent réelle à un slot |
 | J8 — Développement autonome | Worktrees, écritures contrôlées, profils d'exécution, validation et intégration Git | 41 tests + contrôle du bail + build Vue + recette matérielle avec reprises opérateur |
+| J9 — Node Manager | Enrôlement, inventaire, cycle de vie des fournisseurs, affinité du stockage, drainage et reprise des processus supervisés | 45 tests + 7 contrôles ciblés après correction + recettes Chrome, RTX 3090 et WSL ; nœuds de confiance uniquement |
 
-Les nombres de tests sont les totaux observés à chaque recette, et ne doivent pas être additionnés. Les migrations J2 à J8 ont été validées dans un environnement de test isolé ; leur déploiement en production n'est pas revendiqué. La consolidation J2 a également intégré les appels d'outils, JSON Schema et les compteurs spéculatifs.
+Les nombres de tests sont les totaux observés à chaque recette, et ne doivent pas être additionnés. Les migrations J2 à J9 ont été validées dans un environnement de test isolé ; leur déploiement en production n'est pas revendiqué. La consolidation J2 a également intégré les appels d'outils, JSON Schema et les compteurs spéculatifs.
 
-![Progression des tests de J1 à J8](assets/progression-tests.svg)
+![Progression des tests de J1 à J9](assets/progression-tests.svg)
 
 ## Infrastructure et inférence
 
@@ -337,40 +339,70 @@ Le profil Qwen4 Low + MTP profondeur 2, caches FP16 et un slot 16K est conservé
 
 **Limites et suites :** l'exécution locale est réservée aux dépôts de confiance et utilise les droits de l'hôte. Un worktree n'est pas une sandbox de sécurité. Le placement des workers doit tenir compte de l'accessibilité effective du stockage. La récupération supervisée des processus orphelins après arrêt brutal, le score vectoriel des nouveaux fragments et l'exécution de code non fiable restent à traiter. Les tests combinés vérifient les incompatibilités fonctionnelles exercées par ce corpus limité ; aucun gain de parallélisme n'est établi en l'absence de référence séquentielle comparable.
 
-## Node Manager — J9 en cours
+## Node Manager — J9
 
-**Point d'avancement du 7 décembre 2026 — recette intermédiaire, jalon non recetté.**
+**Recette des 7 et 11 décembre 2026 — périmètre fonctionnel de confiance validé.**
 
-Le premier parcours matériel Windows a réussi : le Node Manager a demandé au Node Agent de lancer Qwen4 puis E5 sur la RTX 3090. Le routeur J2 a exécuté une génération en mode Low et une requête d'embeddings de 768 dimensions. Les deux fournisseurs ont ensuite été arrêtés par le Node Agent. Le premier essai avait nécessité la transmission à E5 des variables de cache de son profil habituel.
+Le Node Manager supervise les profils d'inférence déclarés localement : enrôlement sortant, inventaire, contrôle des ressources, démarrage, annulation, drainage et arrêt. La migration J9 est restée dans l'environnement de test ; les témoins J1 à J8 ont été conservés.
 
-La migration J9 a été appliquée uniquement dans l'environnement de test. Le compte rendu intermédiaire confirme la conservation des témoins J1 à J8, notamment d'un worktree, de sa validation et de sa proposition d'intégration.
+### Recette matérielle Windows
 
-| Contrôle | État intermédiaire |
-|---|---|
-| Migration de test et conservation des témoins | Réalisées |
-| Lancement de Qwen4 puis E5 via le Node Agent | Réussi sous Windows |
-| Génération et embeddings via le routeur | Réussis |
-| Arrêt des deux fournisseurs par le Node Agent | Réussi |
-| Affinité workers / stockage | Validation finale à confirmer |
-| Supervision et récupération des processus orphelins | À confirmer |
-| Recette Linux, réseau et topologies distribuées | À confirmer |
-| Indexation vectorielle des worktrees | À confirmer |
-| Recette Chrome, non-régression et nettoyage global | À confirmer |
+Le Node Agent a lancé Qwen4 Low + MTP 2 et E5 sur la même RTX 3090, dans deux processus CUDA distincts. Le profil de génération conserve un slot de 16 384 tokens. Le premier chargement E5 avait nécessité la transmission explicite des variables de cache de son profil habituel.
 
-Le développement est temporairement suspendu à la suite d'une limite d'utilisation de l'outil de développement. La reprise devra consolider les preuves existantes et terminer les contrôles restants, sans répéter inutilement le parcours matériel réussi.
+| Mesure | Résultat |
+|---|---:|
+| Enrôlement du nœud | 2,52 s |
+| Disponibilité Qwen4 / E5 | 13,19 / 17,03 s |
+| Arrêt E5 / Qwen4 | 2,03 / 4,31 s |
+| Génération (une requête) | 116,25 tokens/s |
+| MTP | 259 / 478 propositions acceptées |
+| Embedding reçu via le routeur | 768 dimensions |
+| Pic VRAM globale | 23 087 Mio |
+| Marge minimale d'engagement Windows | 17 275 Mio |
 
-Aucune mesure détaillée de performance, validation multi-machine physique ou validation finale J9 n'est revendiquée à ce stade. Le nombre de jalons recettés reste de 9 sur 13 ; le dernier jalon entièrement recetté est le J8.
+La suite PostgreSQL a réussi 45 tests, puis sept tests ciblés après le dernier contrôle de bail. Ces nombres ne sont pas additionnés. Chrome et deux Node Agents distincts ont exercé les décisions d'enrôlement, le placement selon le stockage, l'annulation, le drainage, la maintenance et la reprise d'un fournisseur après interruption brutale de l'agent. Le placement vers un stockage incompatible est refusé. L'autre fournisseur est resté disponible pendant le drainage.
+
+Sous Ubuntu WSL, un client indépendant a exercé un profil CPU, l'inventaire, l'annulation et la reconnexion en HTTPS contre un coordinateur témoin. La liaison PostgreSQL distante n'a pas été exercée depuis WSL. Les ports, processus, baux et réservations de recette ont été libérés à la clôture.
+
+**Limites :** la récupération des processus concerne ceux supervisés par le Node Agent. La gestion directe du J8, l'indexation vectorielle des nouveaux fragments des worktrees, le stockage partagé multi-hôte et l'intégration physique de deux machines restent à valider. Le J9 ne qualifie pas des hôtes tiers ni l'exécution de code non fiable.
+
+## Qualification d'un second poste
+
+**14 décembre 2026 — inférence locale sur matériel ancien.**
+
+Une machine équipée d'un Core i7-920 sans AVX, de 24 Gio de RAM et d'une GTX 980 de 4 Gio a été qualifiée séparément, sans connexion au coordinateur. Le moteur officiel llama.cpp b13171 (CUDA 12.4, backend CPU SSE4.2) fonctionne sur Maxwell CC 5.2 avec Qwen3.5-2B Q4_K_M en texte, un slot et 2 048 tokens, sans MTP ni Flash Attention.
+
+| Mesure | Résultat |
+|---|---:|
+| Couches déportées | 25 / 25 |
+| Préremplissage médian | 162,96 tokens/s |
+| Génération médiane | 23,66 tokens/s |
+| Premier contenu à chaud (256 tokens) | 1,575 s |
+| Premier chargement / relance | 99,63 / 3,14 s |
+| Pic VRAM dédiée globale Windows | 1 906 Mio |
+| VRAM libre minimale NVIDIA | 2 146 Mio |
+| Température maximale | 40 °C |
+| Puissance GPU maximale échantillonnée | 59,46 W |
+| Routage exact | 3 / 10 |
+| JSON analysable / conforme au schéma | 10 / 10 ; 9 / 10 |
+
+Les débits sont les médianes de trois passages de 256 tokens d'entrée et 128 de sortie. Le premier chargement peut inclure la compilation PTX et des effets de cache non isolés. Le contrôle de contexte à 1 792 tokens n'a pas obtenu une restitution strictement conforme. Les API modèles et chat, avec et sans streaming, ont été exercées localement. Les processus sont arrêtés et leurs ressources libérées.
+
+**Verdict : compatibilité matérielle confirmée, profil de routage refusé.** Le modèle reste désactivé. La qualification de fournisseurs spécialisés (Cisco SecureBERT 2.0 pour la classification de code, embeddings E5) constitue la suite des essais ; aucun résultat n'est encore revendiqué pour ceux-ci. Une classification automatique ne remplace pas une analyse de sécurité indépendante.
 
 ## Feuille de route
 
-![Jalons J0 à J12](assets/roadmap.svg)
+![Jalons J0 à J12 et extensions J9](assets/roadmap.svg)
 
-| Jalon à venir | Périmètre cible |
+| Jalon ou extension à venir | Périmètre cible |
 |---|---|
-| J9 — Node Manager (en cours) | Découverte et gestion des nœuds distants, télémétrie, cycle de vie des modèles, affinité du stockage et supervision des processus |
+| J9a — Durcissement | Revue de sécurité effectuée ; séparation des composants, identité, transport, contrôle des données et packaging à consolider avant l'intégration distante |
+| J9b — Environment Manager (proposé) | Gestion des environnements de développement, dépendances, isolation, autorisations et reprise |
 | J10 — Interopérabilité MCP | Intégration avec des outils et clients externes |
-| J11 — Recette réelle | Validation sur des projets logiciels représentatifs |
+| J11 — Recette réelle | Validation sur des projets logiciels représentatifs et comparaison de parcours autonomes |
 | J12 — Fédération et calcul collaboratif | Agents externes autonomes, mutualisation volontaire des ressources, coordination inter-instances et validation distribuée |
+
+Les extensions J9a et J9b sont présentées séparément sans réviser le nombre historique de jalons. Les choix détaillés de sécurité et d'isolation restent soumis à validation.
 
 ### J12 — Fédération et calcul collaboratif (objectif de recherche)
 
@@ -394,6 +426,6 @@ L'hypothèse exploratoire d'un réseau de 100 000 à 200 000 participants repré
 - Les scores cognitifs et visuels ne remplacent pas la compilation, les tests ni la vérification des preuves.
 - Le routeur rejette actuellement les messages image_url (HTTP 422), malgré la validation de la vision côté moteur d'inférence.
 - La coexistence de Qwen4 et E5 à 16K est recettée ; les profils à contexte long et la vision simultanée avec E5 ne sont pas encore validés.
-- La boucle individuelle, l'orchestration et les modifications de code multi-agent sont recettées avec les interventions opérateur documentées. L'isolation des exécutables non fiables, la validation complète de la gestion distante des nœuds (J9 en cours), l'interopérabilité MCP complète et la fédération restent à réaliser.
+- La boucle individuelle, l'orchestration et les modifications de code multi-agent sont recettées avec les interventions opérateur documentées. L'isolation des exécutables non fiables, la validation physique multi-hôte, le durcissement des frontières de confiance, l'interopérabilité MCP complète et la fédération restent à réaliser.
 
-Les sources de cette synthèse sont les comptes rendus de recette J0 à J8, le compte rendu intermédiaire J9 et les rapports expérimentaux Qwen4. Les chemins absolus, noms de machines, adresses réseau, identifiants locaux et secrets ont été exclus de la publication. Le matériel de référence et les versions logicielles sont conservés pour permettre l'interprétation des mesures.
+Les sources de cette synthèse sont les comptes rendus de recette J0 à J9, la qualification locale du second poste et les rapports expérimentaux Qwen4. Les chemins absolus, noms de machines, adresses réseau, identifiants locaux et secrets ont été exclus de la publication. Le matériel de référence et les versions logicielles sont conservés pour permettre l'interprétation des mesures.
