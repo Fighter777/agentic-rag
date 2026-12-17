@@ -1,10 +1,10 @@
 # Agentic RAG
 
-**Framework agentique local et distribué pour le développement logiciel.**
+**Plateforme de développement agentique souveraine, locale et distribuée.**
 
 RAG hybride · mémoire persistante · contexte dynamique · agents configurables · infrastructure d'inférence multi-modèles et multi-GPU.
 
-> **État du développement — 14 décembre 2026 : J0 à J9 recettés dans leur périmètre de confiance ; durcissement J9a en préparation.**
+> **État du développement — 17 décembre 2026 : J0 à J9 recettés dans leur périmètre de confiance ; J9a lots A et B validés avec réserves, lot C engagé.**
 > Cette publication présente les développements et les résultats des recettes internes. Le code source et les journaux bruts ne sont pas inclus à ce stade. Les jalons futurs sont des objectifs, non des fonctionnalités déjà livrées.
 
 [Benchmarks Qwen4-35B-A3B : cognition, MTP, vision et contexte long](https://github.com/Fighter777/bench_qwen4-35b-a3b)
@@ -20,11 +20,16 @@ RAG hybride · mémoire persistante · contexte dynamique · agents configurable
 - [Orchestrator et Worker Manager](#orchestrator-et-worker-manager)
 - [Git Manager et développement autonome](#git-manager-et-développement-autonome)
 - [Node Manager — J9](#node-manager--j9)
+- [J9a — Node Agent autonome et sécurité](#j9a--node-agent-autonome-et-sécurité)
 - [Qualification d'un second poste](#qualification-dun-second-poste)
 - [Feuille de route](#feuille-de-route)
 - [Limites et méthodologie](#limites-et-méthodologie)
 
 ## Objectifs et architecture
+
+L'objectif principal est l'autonomie du développement logiciel sur une infrastructure maîtrisée : inférence locale, dépôts Git privés, données et index auto-hébergés, mémoire persistante, orchestration, compilation, tests et contrôle humain. Les services d'IA cloud doivent rester facultatifs. La cible est un fonctionnement sans accès Internet lorsque les modèles, sources et dépendances nécessaires sont disponibles localement. Ce parcours entièrement hors ligne reste à qualifier de bout en bout.
+
+La distribution des calculs ne transfère pas la maîtrise du projet : le coordinateur conserve les politiques et l'état des tâches ; chaque propriétaire de nœud garde la priorité sur ses ressources. Les échanges externes et la future fédération restent facultatifs, explicitement autorisés par projet.
 
 Agentic RAG est conçu pour travailler sur des dépôts logiciels dont le volume dépasse la fenêtre de contexte d'un LLM. Le contexte est traité comme une mémoire de travail temporaire ; les connaissances, les décisions, les preuves et les checkpoints sont conservés indépendamment des sessions d'inférence.
 
@@ -68,7 +73,7 @@ L'architecture cible sépare les agents, les services mutualisés, les fournisse
 
 Les nombres de tests sont les totaux observés à chaque recette, et ne doivent pas être additionnés. Les migrations J2 à J9 ont été validées dans un environnement de test isolé ; leur déploiement en production n'est pas revendiqué. La consolidation J2 a également intégré les appels d'outils, JSON Schema et les compteurs spéculatifs.
 
-![Progression des tests de J1 à J9](assets/progression-tests.svg)
+![Progression des tests de J1 à J9 et des lots J9a](assets/progression-tests.svg)
 
 ## Infrastructure et inférence
 
@@ -364,11 +369,33 @@ La suite PostgreSQL a réussi 45 tests, puis sept tests ciblés après le dernie
 
 Sous Ubuntu WSL, un client indépendant a exercé un profil CPU, l'inventaire, l'annulation et la reconnexion en HTTPS contre un coordinateur témoin. La liaison PostgreSQL distante n'a pas été exercée depuis WSL. Les ports, processus, baux et réservations de recette ont été libérés à la clôture.
 
-**Limites :** la récupération des processus concerne ceux supervisés par le Node Agent. La gestion directe du J8, l'indexation vectorielle des nouveaux fragments des worktrees, le stockage partagé multi-hôte et l'intégration physique de deux machines restent à valider. Le J9 ne qualifie pas des hôtes tiers ni l'exécution de code non fiable.
+**Limites :** la récupération des processus concerne ceux supervisés par le Node Agent. La gestion directe du J8, l'indexation vectorielle des nouveaux fragments des worktrees, le stockage partagé multi-hôte et l'inférence distribuée entre machines restent à valider. Une liaison physique de gestion a depuis été exercée au J9a. Le J9 ne qualifie pas des hôtes tiers ni l'exécution de code non fiable.
+
+## J9a — Node Agent autonome et sécurité
+
+Le client de supervision a été extrait dans un dépôt privé indépendant, sans dépendance au backend ni à PostgreSQL. Une première liaison physique HTTPS entre deux postes a validé l'enrôlement, la télémétrie, les refus d'admission et un cycle de démarrage/arrêt d'un fournisseur local. Le port et la mémoire GPU ont été libérés. La fermeture explicite de la session sur cette liaison reste à confirmer ; aucun trafic d'inférence distant n'a été testé.
+
+| Lot | Périmètre | État au 17 décembre 2026 |
+|---|---|---|
+| A | Contrôleur de cycle de vie, pause, reprise, drainage et arrêt | Validé avec réserves : 20 tests client + 2 intégrations |
+| B | Profils, appairage, invitations à usage unique, QR, identité et TLS/mTLS | Validé avec réserves : 22 tests client + 14 intégrations |
+| C | Inventaire et gestion du parc, groupes, politiques et historique | Engagé, recette non disponible |
+| D | Ordonnanceur local multi-coordinateurs, offres et réservations | À venir |
+| E | Interface graphique native et distribution portable | À venir |
+| F | Administration locale facultative et découverte | À venir |
+| Consolidation | Non-régression, sécurité, recettes physiques et levée des réserves applicables | Obligatoire avant J9b |
+
+Le lot A sépare les primitives de cycle de vie de la présentation. La pause bloque les admissions et arrête les fournisseurs supervisés ; la reprise ne rejoue pas les anciennes demandes. L'arrêt volontaire peut attendre la fin d'un traitement, avec possibilité d'escalade. Les tests sur témoins ont confirmé la disparition des processus et la fermeture acquittée d'une session. La restitution physique de la VRAM en pause reste à qualifier.
+
+Le lot B introduit des profils de coordinateurs indépendants, des invitations atomiques à usage unique, des certificats individuels et un protocole de gestion v2. Les essais sur banc isolé ont exercé TLS 1.3 et mTLS réels, la consommation concurrente d'une invitation, le renouvellement, la révocation, la récupération après expiration, la découverte locale sur loopback et la migration de la base de test. L'appairage ne confère aucun droit de calcul. Une seule session active est autorisée avant le lot D.
+
+La cible multi-coordinateurs distingue l'ordonnancement global et l'arbitrage physique local : les demandes en attente restent annulables, sans bloquer la recherche d'autres ressources ; les allocations concurrentes dépendent de la capacité disponible et de l'isolation démontrée. Le propriétaire garde la priorité via la pause manuelle. L'application mobile et la détection automatique des applications restent reportées.
+
+**Qualification restante :** tests intermachines et Linux, parcours graphiques, confinement et restitution matérielle, durcissement et cycle de confiance. Les réserves historiques doivent être suivies jusqu'à preuve de résolution. Les résultats actuels ne qualifient ni une exposition publique ni une distribution à des tiers non maîtrisés. Les sources et détails de sécurité internes restent privés.
 
 ## Qualification d'un second poste
 
-**14 décembre 2026 — inférence locale sur matériel ancien.**
+**14–16 décembre 2026 — inférence locale sur matériel ancien et supervision physique.**
 
 Une machine équipée d'un Core i7-920 sans AVX, de 24 Gio de RAM et d'une GTX 980 de 4 Gio a été qualifiée séparément, sans connexion au coordinateur. Le moteur officiel llama.cpp b13171 (CUDA 12.4, backend CPU SSE4.2) fonctionne sur Maxwell CC 5.2 avec Qwen3.5-2B Q4_K_M en texte, un slot et 2 048 tokens, sans MTP ni Flash Attention.
 
@@ -388,7 +415,19 @@ Une machine équipée d'un Core i7-920 sans AVX, de 24 Gio de RAM et d'une GTX 9
 
 Les débits sont les médianes de trois passages de 256 tokens d'entrée et 128 de sortie. Le premier chargement peut inclure la compilation PTX et des effets de cache non isolés. Le contrôle de contexte à 1 792 tokens n'a pas obtenu une restitution strictement conforme. Les API modèles et chat, avec et sans streaming, ont été exercées localement. Les processus sont arrêtés et leurs ressources libérées.
 
-**Verdict : compatibilité matérielle confirmée, profil de routage refusé.** Le modèle reste désactivé. La qualification de fournisseurs spécialisés (Cisco SecureBERT 2.0 pour la classification de code, embeddings E5) constitue la suite des essais ; aucun résultat n'est encore revendiqué pour ceux-ci. Une classification automatique ne remplace pas une analyse de sécurité indépendante.
+**Verdict : compatibilité matérielle confirmée.** Le profil de routage 2B n'est pas retenu sur ce corpus limité ; la qualification cognitive comparative des modèles spécialisés reste distincte de la qualification matérielle.
+
+| Fournisseur | Configuration | Mesure locale |
+|---|---|---|
+| Qwen3.5-2B | Q4_K_M, 2K, 25/25 couches GPU | 23,66 tokens/s |
+| Qwen3.5-4B | Q4_K_M, 2K et 4K, 33/33 couches GPU | 30,41 tokens/s |
+| Qwen3.5-4B | Q4_K_M, 8K, 31/33 couches GPU | 14,19 tokens/s |
+| multilingual-e5-base | CUDA FP32, 768 dimensions, 128 tokens, lot de 8 | 93,68 textes/s |
+| Cisco SecureBERT 2.0 | CUDA FP32, classification, lot de 8 | 140,32 fragments/s |
+
+Les quatre fournisseurs sont qualifiés matériellement sur ce poste, dans des essais séparés. Les débits ne sont pas directement comparables entre moteurs ou tâches. Les embeddings et la classification ont été testés via Python, sans adaptateur HTTP livré. Le corpus de classification ne permet pas de conclure à une qualité de détection suffisante. La parité des embeddings entre machines reste à vérifier. Aucun de ces profils n'est activé par défaut.
+
+Le 16 décembre, un cycle physique de supervision du profil 4B 2K via le coordinateur a confirmé le démarrage (79,155 s côté coordinateur), l'arrêt (3,491 s) et le retour de la VRAM libre à son niveau initial à 1 Mio près. La cause du délai de chargement n'est pas établie. La liaison portait sur la gestion, pas sur l'inférence distante.
 
 ## Feuille de route
 
@@ -396,7 +435,7 @@ Les débits sont les médianes de trois passages de 256 tokens d'entrée et 128 
 
 | Jalon ou extension à venir | Périmètre cible |
 |---|---|
-| J9a — Durcissement | Revue de sécurité effectuée ; séparation des composants, identité, transport, contrôle des données et packaging à consolider avant l'intégration distante |
+| J9a — Durcissement | Client autonome extrait ; A et B validés avec réserves ; C engagé ; D à F et consolidation obligatoire à venir |
 | J9b — Environment Manager (proposé) | Gestion des environnements de développement, dépendances, isolation, autorisations et reprise |
 | J10 — Interopérabilité MCP | Intégration avec des outils et clients externes |
 | J11 — Recette réelle | Validation sur des projets logiciels représentatifs et comparaison de parcours autonomes |
@@ -426,6 +465,6 @@ L'hypothèse exploratoire d'un réseau de 100 000 à 200 000 participants repré
 - Les scores cognitifs et visuels ne remplacent pas la compilation, les tests ni la vérification des preuves.
 - Le routeur rejette actuellement les messages image_url (HTTP 422), malgré la validation de la vision côté moteur d'inférence.
 - La coexistence de Qwen4 et E5 à 16K est recettée ; les profils à contexte long et la vision simultanée avec E5 ne sont pas encore validés.
-- La boucle individuelle, l'orchestration et les modifications de code multi-agent sont recettées avec les interventions opérateur documentées. L'isolation des exécutables non fiables, la validation physique multi-hôte, le durcissement des frontières de confiance, l'interopérabilité MCP complète et la fédération restent à réaliser.
+- La boucle individuelle, l'orchestration et les modifications de code multi-agent sont recettées avec les interventions opérateur documentées. L'isolation des exécutables non fiables, la qualification complète multi-hôte (gestion physique déjà exercée, inférence distante non qualifiée), le durcissement des frontières de confiance, l'interopérabilité MCP complète et la fédération restent à réaliser.
 
-Les sources de cette synthèse sont les comptes rendus de recette J0 à J9, la qualification locale du second poste et les rapports expérimentaux Qwen4. Les chemins absolus, noms de machines, adresses réseau, identifiants locaux et secrets ont été exclus de la publication. Le matériel de référence et les versions logicielles sont conservés pour permettre l'interprétation des mesures.
+Les sources de cette synthèse sont les comptes rendus de recette J0 à J9, les recettes J9a A et B, la qualification locale du second poste, la liaison physique de gestion et les rapports expérimentaux Qwen4. Les chemins absolus, noms de machines, adresses réseau, identifiants locaux et secrets ont été exclus de la publication. Le matériel de référence et les versions logicielles sont conservés pour permettre l'interprétation des mesures.
