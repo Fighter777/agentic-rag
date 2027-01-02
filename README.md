@@ -4,7 +4,7 @@
 
 RAG hybride · mémoire persistante · contexte dynamique · agents configurables · infrastructure d'inférence multi-modèles et multi-GPU.
 
-> **État du développement — 2 janvier 2027 : J0 à J9 recettés dans leur périmètre de confiance ; J9a clôturé avec réserves (8 lots, S01–S07 et E08). J9b en cours : socle et adaptateurs Python/Node.js livrés, qualification hors ligne de J9b-2 soumise à validation.**
+> **État du développement — 2 janvier 2027 : J0 à J9 recettés dans leur périmètre de confiance ; J9a clôturé avec réserves (8 lots, S01–S07 et E08). J9b en cours : lots 0 à 2 validés, intégration multi-agent J9b-3 livrée et soumise à validation.**
 > Cette publication présente les développements et les résultats des recettes internes. Le code source et les journaux bruts ne sont pas inclus à ce stade. Les jalons futurs sont des objectifs, non des fonctionnalités déjà livrées.
 
 [Benchmarks Qwen4-35B-A3B : cognition, MTP, vision et contexte long](https://github.com/Fighter777/bench_qwen4-35b-a3b)
@@ -433,15 +433,17 @@ L'Environment Manager étend les agents de développement à la préparation des
 |---|---|---|
 | J9b-0 | Cadrage, architecture et matrice de 25 scénarios | Validé |
 | J9b-1 | Socle, inventaire, plans, approbations, exécuteur témoin, interface | Validé ; 8 tests ciblés |
-| J9b-2 | Python et Node.js : générations, dépendances verrouillées, cache, restauration | Livré ; recette hors ligne Windows/WSL, soumis à validation |
-| J9b-3 | Intégration agents, orchestration, Git, compilation, tests et services | À venir |
+| J9b-2 | Python et Node.js : générations, dépendances verrouillées, cache, restauration | Validé avec réserves ; recette hors ligne Windows/WSL |
+| J9b-3 | Intégration agents, orchestration, Git, compilation, tests et services | Livré ; recette locale avec agents à inférence simulée, soumis à validation |
 | J9b-4 | Docker local administré | À venir |
 | J9b-5 | Installations natives Windows/Linux | À venir |
 | J9b-6 | Consolidation et qualification finale | À venir |
 
 **Résultats J9b-2 :** création de venv Python et installation npm verrouillée à partir d'artefacts vérifiés, générations indépendantes, conservation de la génération précédente après échec réel, versions incompatibles gérées séparément, cache à portée projet. Un agent avec fournisseur d'inférence simulé a proposé et déclenché une préparation Python réelle via le Tool Manager et son approbation. La campagne ciblée J9b-1/J9b-2 compte 6 réussites et un contrôle graphique ignoré ; les rejeux ciblés ne sont pas cumulés. La migration a été exercée uniquement en recette.
 
-**Limites actuelles :** les dépendances sont importées et approuvées, les installations réalisées hors ligne ; résolution réseau autonome, scripts d'installation et exécution de code projet restent à qualifier. WSL a exercé le moteur d'installation, pas un service distribué Linux physique. Le suivi prolongé des opérations d'agent reste à approfondir. Aucun confinement de code hostile ni exécution effective sur un nœud distant ne sont revendiqués.
+**Résultats J9b-3 :** intégration des générations vérifiées aux profils d'exécution J8, compilation et tests réels Python et Node.js (CommonJS), cycle de correction après échec, contributions Git avec preuves et restitution. Deux agents de l'orchestrateur, sur des worktrees indépendants et avec un fournisseur d'inférence simulé, ont réalisé le parcours complet ; le rejeu renforcé a réussi en 105,88 s, avec approbations non bloquantes. La validation indépendante et l'acceptation opérateur des contributions restent nécessaires. Le démarrage et l'arrêt d'un service de développement local ont été vérifiés, ainsi que le refus d'un port occupé et la restitution. Une anomalie de concurrence PostgreSQL a été corrigée et la non-régression J8 rejouée avec succès. Build Vue réussi ; parcours Chrome spécifique non réalisé. La migration a été appliquée uniquement à la base de recette.
+
+**Limites actuelles :** dépendances importées et approuvées, installations hors ligne. Les contrôles HTTPS sur banc isolé sont réussis, mais l'accès externe des agents reste désactivé (registries réels, téléchargement privé et contrôle réseau des processus non qualifiés). Les scripts d'installation, l'activation automatique des nouveaux profils proposés, certains usages avancés Node.js, les services Linux physiques et la récupération après perte du worker restent à qualifier. Le scénario multi-agent n'a chargé aucun LLM réel ; il démontre le parcours fonctionnel des outils, pas les performances cognitives. Aucun confinement de code hostile ni exécution effective sur un nœud distant ne sont revendiqués.
 
 ## Qualification d'un second poste
 
@@ -486,7 +488,7 @@ Le 16 décembre, un cycle physique de supervision du profil 4B 2K via le coordin
 | Jalon ou extension à venir | Périmètre cible |
 |---|---|
 | J9a — Durcissement | Clôturé avec réserves : huit lots livrés, S01–S07 et E08 acceptées dans leur périmètre |
-| J9b — Environment Manager (en cours) | J9b-0 et 1 validés, J9b-2 livré dans le périmètre hors ligne ; intégration et adaptateurs suivants à venir |
+| J9b — Environment Manager (en cours) | J9b-0 à 2 validés avec leurs limites, J9b-3 livré ; Docker et adaptateurs natifs à venir |
 | J10 — Interopérabilité MCP | Intégration avec des outils et clients externes |
 | J11 — Recette réelle | Validation sur des projets logiciels représentatifs et comparaison de parcours autonomes |
 | J12 — Fédération et calcul collaboratif | Agents externes autonomes, mutualisation volontaire des ressources, coordination inter-instances et validation distribuée |
@@ -517,4 +519,4 @@ L'hypothèse exploratoire d'un réseau de 100 000 à 200 000 participants repré
 - La coexistence de Qwen4 et E5 à 16K est recettée ; les profils à contexte long et la vision simultanée avec E5 ne sont pas encore validés.
 - La boucle individuelle, l'orchestration et les modifications de code multi-agent sont recettées avec les interventions opérateur documentées. L'isolation des exécutables non fiables, la qualification complète multi-hôte (gestion physique déjà exercée, inférence distante non qualifiée), le durcissement complémentaire des frontières de confiance, la qualification complète de l'Environment Manager, l'interopérabilité MCP complète et la fédération restent à réaliser.
 
-Les sources de cette synthèse sont les comptes rendus de recette J0 à J9, les recettes J9a A à H, les bilans de consolidation S01 à S07, E08 et le bilan de clôture J9a, ainsi que les comptes rendus J9b-0 à J9b-2, la qualification locale du second poste, la liaison physique de gestion et les rapports expérimentaux Qwen4. Les chemins absolus, noms de machines, adresses réseau, identifiants locaux et secrets ont été exclus de la publication. Le matériel de référence et les versions logicielles sont conservés pour permettre l'interprétation des mesures.
+Les sources de cette synthèse sont les comptes rendus de recette J0 à J9, les recettes J9a A à H, les bilans de consolidation S01 à S07, E08 et le bilan de clôture J9a, ainsi que les comptes rendus J9b-0 à J9b-3, la qualification locale du second poste, la liaison physique de gestion et les rapports expérimentaux Qwen4. Les chemins absolus, noms de machines, adresses réseau, identifiants locaux et secrets ont été exclus de la publication. Le matériel de référence et les versions logicielles sont conservés pour permettre l'interprétation des mesures.
