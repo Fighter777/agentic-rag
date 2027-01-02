@@ -4,7 +4,7 @@
 
 RAG hybride · mémoire persistante · contexte dynamique · agents configurables · infrastructure d'inférence multi-modèles et multi-GPU.
 
-> **État du développement — 31 décembre 2026 : J0 à J9 recettés dans leur périmètre de confiance ; J9a, sept lots livrés et consolidation S01–S07 validée avec réserves. Qualification finale E08 en cours (E08-01 réussie) ; J9b non commencé.**
+> **État du développement — 2 janvier 2027 : J0 à J9 recettés dans leur périmètre de confiance ; J9a clôturé avec réserves (8 lots, S01–S07 et E08). J9b en cours : socle et adaptateurs Python/Node.js livrés, qualification hors ligne de J9b-2 soumise à validation.**
 > Cette publication présente les développements et les résultats des recettes internes. Le code source et les journaux bruts ne sont pas inclus à ce stade. Les jalons futurs sont des objectifs, non des fonctionnalités déjà livrées.
 
 [Benchmarks Qwen4-35B-A3B : cognition, MTP, vision et contexte long](https://github.com/Fighter777/bench_qwen4-35b-a3b)
@@ -21,6 +21,7 @@ RAG hybride · mémoire persistante · contexte dynamique · agents configurable
 - [Git Manager et développement autonome](#git-manager-et-développement-autonome)
 - [Node Manager — J9](#node-manager--j9)
 - [J9a — Node Agent autonome et sécurité](#j9a--node-agent-autonome-et-sécurité)
+- [J9b — Environment Manager](#j9b--environment-manager)
 - [Qualification d'un second poste](#qualification-dun-second-poste)
 - [Feuille de route](#feuille-de-route)
 - [Limites et méthodologie](#limites-et-méthodologie)
@@ -375,17 +376,18 @@ Sous Ubuntu WSL, un client indépendant a exercé un profil CPU, l'inventaire, l
 
 Le client de supervision a été extrait dans un dépôt privé indépendant, sans dépendance au backend ni à PostgreSQL. Les recettes physiques ont confirmé la découverte automatique, l'appairage mTLS, la remontée d'inventaire, la reconnexion après interruption, l'administration LAN et la déconnexion acquittée suivie d'une révocation. Le cycle de vie réel de fournisseurs a été qualifié séparément via le superviseur historique sur des postes de confiance. Le protocole v2 gère les identités et l'arbitrage ; le transport d'inférence distant et le lancement effectif des fournisseurs v2 ne sont pas livrés.
 
-| Lot | Périmètre | État au 31 décembre 2026 |
+| Lot | Périmètre | État au 2 janvier 2027 |
 |---|---|---|
 | A | Contrôleur de cycle de vie, pause, reprise, drainage et arrêt | Validé avec réserves : 20 tests client + 2 intégrations |
 | B | Profils, appairage, invitations à usage unique, QR, identité et TLS/mTLS | Validé avec réserves : 22 tests client + 14 intégrations |
 | C | Inventaire et gestion du parc, groupes, politiques et historique | Validé avec réserves : 42 tests |
 | D | Ordonnanceur local multi-coordinateurs, offres et réservations | Validé avec réserves : 56 tests |
-| E | Interface graphique native et distribution portable | Validé provisoirement : 60 tests, validation opérateur restante |
+| E | Interface graphique native et distribution portable | Validé avec réserves : 60 tests, ergonomie générale acceptée |
 | F | Administration locale facultative et découverte | Validé avec réserves : 65 tests |
 | G | Infrastructure : machines, catalogue de modèles, allocations ; centre de notifications persistant | Validé avec réserves : 12 tests ciblés puis 3 finaux |
+| H | Distribution centralisée locale des mises à jour signées | Validé avec réserves : 18 tests ciblés et cycle physique |
 | Consolidation | Non-régression, sécurité, recettes physiques et levée des réserves applicables | S01 à S07 validées avec réserves ; 148 tests de non-régression finale |
-| E08 | Qualification opérateur du package de référence | E08-01 réussie ; recette physique finale restante |
+| E08 | Qualification opérateur du package de référence | Clôturée avec acceptation opérateur dans le périmètre démontré |
 
 Le lot A sépare les primitives de cycle de vie de la présentation. La pause bloque les admissions et arrête les fournisseurs supervisés ; la reprise ne rejoue pas les anciennes demandes. L'arrêt volontaire peut attendre la fin d'un traitement, avec possibilité d'escalade. Les tests sur témoins ont confirmé la disparition des processus et la fermeture acquittée d'une session. La restitution matérielle après arrêt a depuis été démontrée sur les profils Windows testés en S04 ; le drainage de requêtes réelles simultanées reste à qualifier.
 
@@ -398,6 +400,8 @@ Le lot D met en œuvre l'arbitrage local commun à plusieurs coordinateurs conne
 Le lot E livre une application native Qt Widgets Windows/Linux et une CLI autonome. La fermeture de l'application entraîne la fin contrôlée de l'agent et de ses sessions ; réduire la fenêtre conserve l'activité. Le lot F ajoute une sixième vue pour l'administration locale facultative, la découverte mDNS, l'association sécurisée des clients, les permissions et la révocation individuelle. L'API est désactivée par défaut. Un package Windows autonome de recette (Python embarqué) et une distribution Linux ont été testés. Le candidat 0.1.0.11 a été reconstruit après S07 ; Linux a été exercé sous WSL, pas sur un bureau physique. Les artefacts restent privés à ce stade.
 
 Le lot G centralise dans une rubrique Infrastructure les machines, les profils d'exécution regroupés par modèle et les allocations, avec navigation croisée, filtres et télémétrie. Un centre de notifications persistant dans PostgreSQL distingue lecture, acquittement et décisions opérateur ; les demandes à traiter restent visibles indépendamment de l'historique. Les canaux externes restent des extensions possibles, non livrées.
+
+Le lot H ajoute la gestion des versions et la distribution directe de packages depuis l'orchestrateur, sur la connexion mTLS existante. Trois politiques locales (manuelle, approbation, automatique autorisée), signature, SHA-256, reprise par blocs, historique et restauration sont recettés. SFTP/SSH, SMB, FTPS, S3 et miroirs/CDN restent des connecteurs différés ; aucune infrastructure externe n'est requise.
 
 ### Consolidation J9a — S01 à S07
 
@@ -413,13 +417,31 @@ Les sept séquences de consolidation ont été réalisées et validées avec ré
 | S06 | Isolation et frontières fonctionnelles | Contrôles applicatifs interprojets, permissions et protection des données de recette |
 | S07 | Bilan et non-régression | 148 tests réussis sur les deux composants, rapprochement du registre |
 
-Le registre compte **73 réserves : 13 vérifiées, 19 ouvertes, 21 planifiées et 20 reportées**. Une réserve reportée n'est pas résolue. Les limitations portant sur l'isolation forte des exécutions, les frontières de confiance, les gardes matérielles et les plateformes non recettées restent documentées.
+À la clôture J9a, le registre compte **80 réserves : 15 vérifiées, 19 ouvertes, 21 planifiées et 25 reportées**, soit 65 non levées. Les 148 tests correspondent au socle S07, pas à une nouvelle campagne globale sur la version finale. Une réserve reportée n'est pas résolue. Les limitations portant sur l'isolation forte des exécutions, les frontières de confiance, les gardes matérielles et les plateformes non recettées restent documentées.
 
 ### Qualification du package de référence — E08
 
 Le candidat portable **0.1.0.11** a été reconstruit depuis le socle S07 sans changement fonctionnel ni de dépendances. Les signatures, les empreintes SHA-256 et l'intégrité de 3 141 fichiers par archive ont été contrôlées ; les 22 composants recensés dans le SBOM restent inchangés. Le parcours des six vues et la fermeture acquittée sont vérifiés sur Windows et WSL offscreen. La zone de notification a été exercée sur Windows ; elle est indisponible en offscreen.
 
-**E08-01 réussie ; qualification physique définitive et validation ergonomique opérateur encore nécessaires avant J9b.** Le candidat et les preuves détaillées restent privés. Les résultats actuels ne qualifient ni une exposition publique des services ni un déploiement sur des hôtes tiers non maîtrisés. Le transport d'inférence distant, les comptes participants et l'application mobile restent distincts de J9a.
+**E08 clôturée dans le périmètre accepté par l'opérateur.** Une mise à jour autonome 0.1.0.14 → 0.1.0.15 a été réalisée sur une seconde machine Windows, avec reconnexion, identité conservée et notification. La fermeture acquittée lors d'un redémarrage Windows a été confirmée en 0.1.0.17. Le candidat signé 0.1.0.18 a passé des tests ciblés d'appairage mais n'a pas été exercé physiquement. Le drainage avec allocation encore active et la qualification Linux physique restent partiels. Les packages et preuves détaillées restent privés. Les résultats actuels ne qualifient ni une exposition publique des services ni un déploiement sur des hôtes tiers non maîtrisés. Le transport d'inférence distant, les comptes participants et l'application mobile restent distincts de J9a.
+
+## J9b — Environment Manager
+
+L'Environment Manager étend les agents de développement à la préparation des environnements, dépendances, profils d'exécution et opérations de restitution. Les agents proposent eux-mêmes les outils et runtimes adaptés à leur tâche ; l'application d'un plan reste soumise à une politique explicite, à des autorisations liées à son empreinte et à un exécuteur admissible. L'architecture est extensible par adaptateurs.
+
+| Lot | Périmètre | État au 2 janvier 2027 |
+|---|---|---|
+| J9b-0 | Cadrage, architecture et matrice de 25 scénarios | Validé |
+| J9b-1 | Socle, inventaire, plans, approbations, exécuteur témoin, interface | Validé ; 8 tests ciblés |
+| J9b-2 | Python et Node.js : générations, dépendances verrouillées, cache, restauration | Livré ; recette hors ligne Windows/WSL, soumis à validation |
+| J9b-3 | Intégration agents, orchestration, Git, compilation, tests et services | À venir |
+| J9b-4 | Docker local administré | À venir |
+| J9b-5 | Installations natives Windows/Linux | À venir |
+| J9b-6 | Consolidation et qualification finale | À venir |
+
+**Résultats J9b-2 :** création de venv Python et installation npm verrouillée à partir d'artefacts vérifiés, générations indépendantes, conservation de la génération précédente après échec réel, versions incompatibles gérées séparément, cache à portée projet. Un agent avec fournisseur d'inférence simulé a proposé et déclenché une préparation Python réelle via le Tool Manager et son approbation. La campagne ciblée J9b-1/J9b-2 compte 6 réussites et un contrôle graphique ignoré ; les rejeux ciblés ne sont pas cumulés. La migration a été exercée uniquement en recette.
+
+**Limites actuelles :** les dépendances sont importées et approuvées, les installations réalisées hors ligne ; résolution réseau autonome, scripts d'installation et exécution de code projet restent à qualifier. WSL a exercé le moteur d'installation, pas un service distribué Linux physique. Le suivi prolongé des opérations d'agent reste à approfondir. Aucun confinement de code hostile ni exécution effective sur un nœud distant ne sont revendiqués.
 
 ## Qualification d'un second poste
 
@@ -463,8 +485,8 @@ Le 16 décembre, un cycle physique de supervision du profil 4B 2K via le coordin
 
 | Jalon ou extension à venir | Périmètre cible |
 |---|---|
-| J9a — Durcissement | Sept lots livrés et S01–S07 validées avec réserves ; E08-01 réussie, qualification physique finale avant J9b |
-| J9b — Environment Manager (à venir) | Gestion des environnements de développement, dépendances, isolation, autorisations et reprise ; après validation E08 |
+| J9a — Durcissement | Clôturé avec réserves : huit lots livrés, S01–S07 et E08 acceptées dans leur périmètre |
+| J9b — Environment Manager (en cours) | J9b-0 et 1 validés, J9b-2 livré dans le périmètre hors ligne ; intégration et adaptateurs suivants à venir |
 | J10 — Interopérabilité MCP | Intégration avec des outils et clients externes |
 | J11 — Recette réelle | Validation sur des projets logiciels représentatifs et comparaison de parcours autonomes |
 | J12 — Fédération et calcul collaboratif | Agents externes autonomes, mutualisation volontaire des ressources, coordination inter-instances et validation distribuée |
@@ -493,6 +515,6 @@ L'hypothèse exploratoire d'un réseau de 100 000 à 200 000 participants repré
 - Les scores cognitifs et visuels ne remplacent pas la compilation, les tests ni la vérification des preuves.
 - Le routeur rejette actuellement les messages image_url (HTTP 422), malgré la validation de la vision côté moteur d'inférence.
 - La coexistence de Qwen4 et E5 à 16K est recettée ; les profils à contexte long et la vision simultanée avec E5 ne sont pas encore validés.
-- La boucle individuelle, l'orchestration et les modifications de code multi-agent sont recettées avec les interventions opérateur documentées. L'isolation des exécutables non fiables, la qualification complète multi-hôte (gestion physique déjà exercée, inférence distante non qualifiée), le durcissement complémentaire des frontières de confiance, l'Environment Manager, l'interopérabilité MCP complète et la fédération restent à réaliser.
+- La boucle individuelle, l'orchestration et les modifications de code multi-agent sont recettées avec les interventions opérateur documentées. L'isolation des exécutables non fiables, la qualification complète multi-hôte (gestion physique déjà exercée, inférence distante non qualifiée), le durcissement complémentaire des frontières de confiance, la qualification complète de l'Environment Manager, l'interopérabilité MCP complète et la fédération restent à réaliser.
 
-Les sources de cette synthèse sont les comptes rendus de recette J0 à J9, les recettes J9a A à G, les bilans de consolidation S01 à S07 et le contrôle E08-01, la qualification locale du second poste, la liaison physique de gestion et les rapports expérimentaux Qwen4. Les chemins absolus, noms de machines, adresses réseau, identifiants locaux et secrets ont été exclus de la publication. Le matériel de référence et les versions logicielles sont conservés pour permettre l'interprétation des mesures.
+Les sources de cette synthèse sont les comptes rendus de recette J0 à J9, les recettes J9a A à H, les bilans de consolidation S01 à S07, E08 et le bilan de clôture J9a, ainsi que les comptes rendus J9b-0 à J9b-2, la qualification locale du second poste, la liaison physique de gestion et les rapports expérimentaux Qwen4. Les chemins absolus, noms de machines, adresses réseau, identifiants locaux et secrets ont été exclus de la publication. Le matériel de référence et les versions logicielles sont conservés pour permettre l'interprétation des mesures.
